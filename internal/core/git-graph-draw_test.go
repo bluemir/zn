@@ -50,7 +50,7 @@ func graphASCII(line []graphSymbol) string {
 func gitGraphLines(t *testing.T, root string, order ...string) []string {
 	t.Helper()
 
-	out := runGit(t, root, append([]string{"log", "--graph", "--all", "--format=%H"}, order...)...)
+	out := runGit(t, root, append([]string{"log", "--graph", "--branches", "--tags", "--remotes", "HEAD", "--format=%H"}, order...)...)
 
 	var lines []string
 	for _, line := range strings.Split(strings.TrimRight(out, "\n"), "\n") {

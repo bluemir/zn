@@ -312,10 +312,11 @@ func TestWatcherTakeEmpties(t *testing.T) {
 	path := filepath.Join(root, "a.go")
 	w.record(fsnotify.Event{Name: path, Op: fsnotify.Create})
 
-	changes, _ := w.take()
-	require.NotEmpty(t, changes, "처음에는 들어 있어야 한다")
-
 	changes, errs := w.take()
+	require.Len(t, changes, 1, "처음에는 들어 있어야 한다")
+	require.Empty(t, errs)
+
+	changes, errs = w.take()
 
 	assert.Empty(t, changes, "꺼낸 뒤에도 남아 있다")
 	assert.Empty(t, errs)

@@ -1,10 +1,12 @@
 package core
 
 import (
+	"bytes"
 	"context"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"syscall"
@@ -181,7 +183,7 @@ func waitForGone(t *testing.T, pid int) bool {
 	t.Helper()
 
 	for range 200 {
-		if err := syscall.Kill(pid, 0); err == syscall.ESRCH {
+		if err := syscall.Kill(pid, 0); err == syscall.ESRCH || isZombie(pid) {
 			return true
 		}
 
@@ -189,6 +191,26 @@ func waitForGone(t *testing.T, pid int) bool {
 	}
 
 	return false
+}
+
+// isZombie 는 PID 1 이 고아 프로세스를 거두지 않는 컨테이너 환경에서 이미 죽은 손자가
+// `<defunct>` 로 남았는지 본다.
+func isZombie(pid int) bool {
+	if runtime.GOOS != "linux" {
+		return false
+	}
+
+	data, err := os.ReadFile("/proc/" + strconv.Itoa(pid) + "/stat")
+	if err != nil {
+		return false
+	}
+
+	end := bytes.LastIndexByte(data, ')')
+	if end < 0 || end+2 >= len(data) {
+		return false
+	}
+
+	return data[end+2] == 'Z'
 }
 
 // startGrandchild 는 손자를 하나 띄우고 그 pid 를 준다.
